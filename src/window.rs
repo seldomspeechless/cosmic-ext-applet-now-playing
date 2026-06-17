@@ -90,7 +90,7 @@ impl cosmic::Application for Window {
                 self.album_art_path = data.album_art_path;
                 self.has_active_media = data.has_active_media;
             }
-                        Message::TogglePlayPause => {
+            Message::TogglePlayPause => {
                 with_active_player(|player| {
                     let _ = player.play_pause();
                 });
