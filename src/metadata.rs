@@ -9,8 +9,8 @@ use crate::window::PlaybackState;
 #[derive(Clone, Debug)]
 pub struct NowPlayingData {
     pub text: String,
-    pub title: String,
     pub artist: String,
+    pub title: String,
     pub state: PlaybackState,
     pub album_art_path: Option<PathBuf>,
     pub has_active_media: bool,
@@ -27,8 +27,8 @@ pub fn now_playing_snapshot() -> NowPlayingData {
 
     NowPlayingData {
         text: fl!("nothing-playing"),
-        title: fl!("nothing-playing"),
         artist: String::new(),
+        title: fl!("nothing-playing"),
         state: PlaybackState::Stopped,
         album_art_path: None,
         has_active_media: false,
@@ -52,8 +52,8 @@ pub fn now_playing_from_player(player: &mpris::Player) -> NowPlayingData {
 
         return NowPlayingData {
             text: format!("{} - {}", artist, title),
-            title,
             artist,
+            title,
             state: playback_state,
             album_art_path,
             has_active_media: true,
@@ -62,8 +62,8 @@ pub fn now_playing_from_player(player: &mpris::Player) -> NowPlayingData {
 
     NowPlayingData {
         text: fl!("nothing-playing"),
-        title: fl!("nothing-playing"),
         artist: String::new(),
+        title: fl!("nothing-playing"),
         state: playback_state,
         album_art_path: None,
         has_active_media: false,

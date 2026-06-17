@@ -8,14 +8,13 @@ use cosmic::iced::{
     stream::channel,
     window,
     window::Id,
-    Background,
     Color,
     ContentFit,
     Length,
     Limits,
     Subscription,
 };
-use cosmic::widget::{button, button::Catalog, icon, text, Column, Row};
+use cosmic::widget::{button, icon, text, Column, Row};
 use cosmic::{Action, Element, Task};
 use mpris::{Event as MprisEvent, PlayerFinder};
 
@@ -324,28 +323,11 @@ impl cosmic::Application for Window {
                     .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1))),
             );
 
-        let album_color = self.album_color;
+        //let album_color = self.album_color;
         let content = button::custom(row_content)
             .width(Length::Shrink)
             .height(Length::Shrink)
-            .class(cosmic::theme::Button::Custom {
-                active: Box::new(move |focused, theme| {
-                    let base = theme.active(focused, false, &cosmic::theme::Button::AppletIcon);
-                    style_with_optional_album_color(base, album_color)
-                }),
-                disabled: Box::new(move |theme| {
-                    let base = theme.disabled(&cosmic::theme::Button::AppletIcon);
-                    style_with_optional_album_color(base, album_color)
-                }),
-                hovered: Box::new(move |focused, theme| {
-                    let base = theme.hovered(focused, false, &cosmic::theme::Button::AppletIcon);
-                    style_with_optional_album_color(base, album_color.map(|c| shift_color(c, 0.07)))
-                }),
-                pressed: Box::new(move |focused, theme| {
-                    let base = theme.pressed(focused, false, &cosmic::theme::Button::AppletIcon);
-                    style_with_optional_album_color(base, album_color.map(|c| shift_color(c, -0.08)))
-                }),
-            })
+            .class(cosmic::theme::Button::AppletIcon)
             .on_press(Message::TogglePopup);
 
         self.core.applet.autosize_window(content).into()
@@ -439,60 +421,4 @@ impl Window {
 
 fn album_color_from_path(path: Option<&std::path::Path>) -> Option<Color> {
     Some(dominant_album_color(path).unwrap_or(Color::WHITE))
-}
-
-fn style_with_optional_album_color(mut base: button::Style, color: Option<Color>) -> button::Style {
-    if let Some(album) = color {
-        let theme_base = match base.background {
-            Some(Background::Color(c)) => c,
-            _ => Color::from_rgb8(36, 38, 42),
-        };
-
-        let mixed = blend_color(theme_base, album, 0.36);
-        let background = with_alpha(mixed, 0.64);
-        let border = with_alpha(shift_color(album, -0.05), 0.82);
-
-        let foreground = contrast_text_color(background);
-        base.background = Some(Background::Color(background));
-        base.border_width = base.border_width.max(1.0);
-        base.border_color = border;
-        base.text_color = Some(foreground);
-        base.icon_color = Some(foreground);
-    }
-    base
-}
-
-fn with_alpha(mut color: Color, alpha: f32) -> Color {
-    color.a = alpha.clamp(0.0, 1.0);
-    color
-}
-
-fn blend_color(a: Color, b: Color, ratio: f32) -> Color {
-    let t = ratio.clamp(0.0, 1.0);
-    let inv = 1.0 - t;
-    Color {
-        r: (a.r * inv) + (b.r * t),
-        g: (a.g * inv) + (b.g * t),
-        b: (a.b * inv) + (b.b * t),
-        a: (a.a * inv) + (b.a * t),
-    }
-}
-
-fn contrast_text_color(background: Color) -> Color {
-    let luminance = 0.2126 * background.r + 0.7152 * background.g + 0.0722 * background.b;
-    if luminance > 0.58 {
-        Color::from_rgb8(17, 17, 17)
-    } else {
-        Color::WHITE
-    }
-}
-
-fn shift_color(color: Color, amount: f32) -> Color {
-    let adjust = |channel: f32| (channel + amount).clamp(0.0, 1.0);
-    Color {
-        r: adjust(color.r),
-        g: adjust(color.g),
-        b: adjust(color.b),
-        a: color.a,
-    }
 }
