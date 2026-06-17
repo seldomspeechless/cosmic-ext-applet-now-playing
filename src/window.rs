@@ -239,7 +239,7 @@ impl cosmic::Application for Window {
                                             .and_then(|a| a.first().copied())
                                             .map(ToOwned::to_owned)
                                             .unwrap_or_else(|| fl!("unknown-artist"));
-                                        let text = format!("{} - {}", title, artist);
+                                        let text = format!("{} - {}", artist, title);
                                         let state = playback_state_from_player(&player);
                                         let art = album_art_path_from_metadata(&metadata);
 

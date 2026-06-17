@@ -51,7 +51,7 @@ pub fn now_playing_from_player(player: &mpris::Player) -> NowPlayingData {
         let album_art_path = album_art_path_from_metadata(&meta);
 
         return NowPlayingData {
-            text: format!("{} - {}", title, artist),
+            text: format!("{} - {}", artist, title),
             title,
             artist,
             state: playback_state,
