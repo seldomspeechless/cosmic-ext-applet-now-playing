@@ -318,13 +318,16 @@ impl cosmic::Application for Window {
             .push(
                 text(self.now_playing_text.as_str())
                     .size(size.0.saturating_sub(1))
-                    .width(Length::Fixed(260.0))
+                    .width(Length::Shrink)
                     .wrapping(Wrapping::None)
                     .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1))),
             );
 
-        //let album_color = self.album_color;
-        let content = button::custom(row_content)
+        let centered_content = cosmic::widget::container(row_content)
+            .width(Length::Fixed(260.0))
+            .align_x(cosmic::iced::alignment::Horizontal::Center);
+
+        let content = button::custom(centered_content)
             .width(Length::Shrink)
             .height(Length::Shrink)
             .class(cosmic::theme::Button::AppletIcon)
