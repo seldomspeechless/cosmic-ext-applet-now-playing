@@ -4,17 +4,12 @@ use std::time::Duration;
 use cosmic::app::Core;
 use cosmic::iced::{
     advanced::text::{Ellipsize, EllipsizeHeightLimit, Wrapping},
-    platform_specific::shell::commands::popup::{destroy_popup, get_popup},
     stream::channel,
-    window,
-    window::Id,
     Color,
-    ContentFit,
     Length,
-    Limits,
     Subscription,
 };
-use cosmic::widget::{button, icon, text, Column, Row};
+use cosmic::widget::{button, icon, text, Row};
 use cosmic::{Action, Element, Task};
 use mpris::{Event as MprisEvent, PlayerFinder};
 
@@ -28,7 +23,6 @@ const ID: &str = "com.github.DiegoMMR.CosmicExtAppletNowPlaying";
 #[derive(Default)]
 pub struct Window {
     core: Core,
-    popup: Option<Id>,
     now_playing_text: String,
     now_playing_title: String,
     now_playing_artist: String,
@@ -49,12 +43,8 @@ pub enum PlaybackState {
 
 #[derive(Clone, Debug)]
 pub enum Message {
-    TogglePopup,
-    PopupClosed(Id),
     NowPlayingChanged(NowPlayingData),
-    PreviousTrack,
     TogglePlayPause,
-    NextTrack,
 }
 
 impl cosmic::Application for Window {
@@ -89,41 +79,8 @@ impl cosmic::Application for Window {
         (window, Task::none())
     }
 
-    fn on_close_requested(&self, id: window::Id) -> Option<Message> {
-        Some(Message::PopupClosed(id))
-    }
-
     fn update(&mut self, message: Message) -> Task<Action<Self::Message>> {
         match message {
-            Message::TogglePopup => {
-                return if let Some(popup_id) = self.popup.take() {
-                    destroy_popup(popup_id)
-                } else {
-                    let new_id = Id::unique();
-                    self.popup.replace(new_id);
-
-                    let mut popup_settings = self.core.applet.get_popup_settings(
-                        self.core.main_window_id().unwrap(),
-                        new_id,
-                        None,
-                        None,
-                        None,
-                    );
-
-                    popup_settings.positioner.size_limits = Limits::NONE
-                        .max_width(370.0)
-                        .min_width(200.0)
-                        .min_height(200.0)
-                        .max_height(1080.0);
-
-                    get_popup(popup_settings)
-                };
-            }
-            Message::PopupClosed(popup_id) => {
-                if self.popup.as_ref() == Some(&popup_id) {
-                    self.popup = None;
-                }
-            }
             Message::NowPlayingChanged(data) => {
                 self.now_playing_text = data.text;
                 self.now_playing_title = data.title;
@@ -133,19 +90,9 @@ impl cosmic::Application for Window {
                 self.album_art_path = data.album_art_path;
                 self.has_active_media = data.has_active_media;
             }
-            Message::PreviousTrack => {
-                with_active_player(|player| {
-                    let _ = player.previous();
-                });
-            }
-            Message::TogglePlayPause => {
+                        Message::TogglePlayPause => {
                 with_active_player(|player| {
                     let _ = player.play_pause();
-                });
-            }
-            Message::NextTrack => {
-                with_active_player(|player| {
-                    let _ = player.next();
                 });
             }
         }
@@ -331,88 +278,9 @@ impl cosmic::Application for Window {
             .width(Length::Shrink)
             .height(Length::Shrink)
             .class(cosmic::theme::Button::AppletIcon)
-            .on_press(Message::TogglePopup);
+            .on_press(Message::TogglePlayPause);
 
         self.core.applet.autosize_window(content).into()
-    }
-
-    fn view_window(&self, _id: Id) -> Element<'_, Message> {
-        if !self.has_active_media() {
-            return self.core.applet.popup_container(text("")).into();
-        }
-
-        let size = self.core.applet.suggested_size(true);
-        let pad = self.core.applet.suggested_padding(true);
-        let transport_icon = match self.playback_state {
-            PlaybackState::Playing => "media-playback-pause-symbolic",
-            PlaybackState::Paused | PlaybackState::Stopped | PlaybackState::Unknown => {
-                "media-playback-start-symbolic"
-            }
-        };
-        let album_height = size.0.saturating_mul(4);
-        let album_width = album_height.saturating_mul(16) / 9;
-
-        let album_widget = self
-            .album_art_path
-            .as_ref()
-            .map(|path| {
-                icon::icon(icon::from_path(path.clone()))
-                    .height(Length::Fixed(f32::from(album_height)))
-                    .width(Length::Fixed(f32::from(album_width)))
-                    .content_fit(ContentFit::Contain)
-            })
-            .unwrap_or_else(|| {
-                icon::from_name("audio-x-generic-symbolic")
-                    .size(album_height)
-                    .icon()
-                    .height(Length::Fixed(f32::from(album_height)))
-                    .width(Length::Fixed(f32::from(album_width)))
-                    .content_fit(ContentFit::Contain)
-            });
-
-        let controls = Row::new()
-            .spacing(pad.0)
-            .align_y(cosmic::iced::alignment::Vertical::Center)
-            .push(
-                button::icon(icon::from_name("media-skip-backward-symbolic").size(size.0 + 4))
-                    .on_press(Message::PreviousTrack),
-            )
-            .push(
-                button::icon(icon::from_name(transport_icon).size(size.0 + 4))
-                    .on_press(Message::TogglePlayPause),
-            )
-            .push(
-                button::icon(icon::from_name("media-skip-forward-symbolic").size(size.0 + 4))
-                    .on_press(Message::NextTrack),
-            );
-
-        let media_info = Column::new()
-            .spacing(2)
-            .align_x(cosmic::iced::Alignment::Center)
-            .push(
-                text(self.now_playing_title.as_str())
-                    .size(size.0.saturating_sub(1))
-                    .width(Length::Fill)
-                    .align_x(cosmic::iced::alignment::Horizontal::Center)
-                    .wrapping(Wrapping::WordOrGlyph),
-            )
-            .push(
-                text(self.now_playing_artist.as_str())
-                    .size(size.0.saturating_sub(3))
-                    .width(Length::Fill)
-                    .align_x(cosmic::iced::alignment::Horizontal::Center)
-                    .wrapping(Wrapping::WordOrGlyph),
-            );
-
-        let content_list = Column::new()
-            .padding(12)
-            .spacing(12)
-            .align_x(cosmic::iced::Alignment::Center)
-            .push(album_widget)
-            .push(media_info)
-            .push(controls);
-
-        self.core.applet.popup_container(content_list).into()
     }
 }
 
